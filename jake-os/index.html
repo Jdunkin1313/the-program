@@ -83,7 +83,7 @@ body{background:radial-gradient(900px 420px at 50% -100px,rgba(74,150,255,.10),t
 .workout-rir input{width:96px!important;height:46px!important;min-height:46px!important;box-sizing:border-box!important;background:#070b11!important;border:1px solid #2a3547!important;border-radius:12px!important;color:#fff!important;text-align:center!important;padding:0 8px!important;margin:0!important;font-size:16px!important;line-height:46px!important}
 @media(max-width:390px){.set-row,.workout-rir{grid-template-columns:1fr 82px}.set-row input,.workout-rir input{width:82px!important}}
 </style>
-</head>
+<meta name="jake-os-build" content="2026-12-21-pro-v4"></head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -431,10 +431,21 @@ function exportBackup(){let blob=new Blob([JSON.stringify({exportedAt:new Date()
 function showView(v,btn){$$('.view').forEach(x=>x.classList.remove('active'));$('#'+v+'View').classList.add('active');$$('.nav-btn').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');if(v==='today')renderToday();if(v==='week')renderWeek();if(v==='train')renderTrain();if(v==='nutrition')renderNutrition();if(v==='progress')renderProgress();window.scrollTo(0,0)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});$('#ptOverlay').addEventListener('click',e=>{if(e.target.id==='ptOverlay')closePT()});
 renderToday();renderWeek();renderTrain();renderNutrition();renderProgress();
-if('serviceWorker' in navigator) navigator.serviceWorker.register('./service-worker.js').catch(()=>{});
+
 </script>
 
 <script>
-if ('serviceWorker' in navigator) { window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js').catch(()=>{})); }
+window.addEventListener('load', async () => {
+  try {
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map(r => r.unregister()));
+    }
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map(k => caches.delete(k)));
+    }
+  } catch(e) {}
+});
 </script>
 </body></html>
