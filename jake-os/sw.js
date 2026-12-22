@@ -1,9 +1,3 @@
-// Jake OS cache cleanup worker. The app now runs network-first without persistent SW caching.
-self.addEventListener('install',e=>self.skipWaiting());
-self.addEventListener('activate',e=>e.waitUntil((async()=>{
-  const keys=await caches.keys();
-  await Promise.all(keys.map(k=>caches.delete(k)));
-  await self.registration.unregister();
-  const clients=await self.clients.matchAll({type:'window'});
-  clients.forEach(c=>c.navigate(c.url));
-})()));
+// Retire the old Jake OS worker without touching other apps on this host.
+self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
+self.addEventListener('activate', event => event.waitUntil(self.registration.unregister()));
