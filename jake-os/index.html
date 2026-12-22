@@ -554,6 +554,7 @@ function applyRelease(){
 if(location.protocol==='https:'||location.hostname==='localhost'){
   if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
   window.addEventListener('pageshow',()=>checkRelease());
+  window.addEventListener('online',()=>{lastCheck=0;checkRelease()});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRelease()});
 }
 </script>
