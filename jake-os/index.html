@@ -65,6 +65,23 @@ body{background:radial-gradient(900px 420px at 50% -100px,rgba(74,150,255,.10),t
   .rir-row label{grid-template-columns:1fr 86px}
 }.save-btn{margin-top:12px;height:48px;border-radius:14px}.bonus-card{margin-top:14px;padding:16px}.bonus-card b{display:block;font-size:13px;margin:4px 0}.bonus-card small{display:block;color:#738096;font-size:10px;line-height:1.45}
 @media(max-width:390px){.cue-grid{grid-template-columns:1fr}.compact-segment{grid-template-columns:repeat(4,105px)}.train-title-row{align-items:center}}
+
+/* Workout logger v3 — explicit stacked set rows */
+.exercise-body{overflow:visible!important}
+.set-log-head,.set-entry,.mobile-field-label{display:none!important}
+.workout-log{margin-top:14px}
+.workout-log-label{display:block;font-size:9px;letter-spacing:.1em;color:#657289;font-weight:900;text-transform:uppercase;margin:0 0 7px 2px}
+.workout-load{width:100%!important;height:52px!important;min-height:52px!important;box-sizing:border-box!important;background:#090d13!important;border:1px solid #263245!important;border-radius:14px!important;color:#f5f8fc!important;padding:0 15px!important;font-size:16px!important;margin:0!important;line-height:52px!important}
+.set-rows{display:grid;gap:8px;margin-top:12px}
+.set-row{display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:#0a0f16;border:1px solid rgba(255,255,255,.055)}
+.set-row-copy{min-width:0}
+.set-row-copy b{display:block;font-size:12px;color:#dfe7f2}
+.set-row-copy small{display:block;font-size:9px;color:#69768b;margin-top:2px}
+.set-row input{width:96px!important;height:46px!important;min-height:46px!important;box-sizing:border-box!important;background:#070b11!important;border:1px solid #2a3547!important;border-radius:12px!important;color:#fff!important;text-align:center!important;padding:0 8px!important;margin:0!important;font-size:16px!important;line-height:46px!important}
+.workout-rir{display:grid;grid-template-columns:1fr 96px;gap:12px;align-items:center;margin-top:10px;padding:10px 12px;border-radius:14px;background:#0a0f16;border:1px solid rgba(255,255,255,.055)}
+.workout-rir b{display:block;font-size:12px;color:#dfe7f2}.workout-rir small{display:block;font-size:9px;color:#69768b;margin-top:2px}
+.workout-rir input{width:96px!important;height:46px!important;min-height:46px!important;box-sizing:border-box!important;background:#070b11!important;border:1px solid #2a3547!important;border-radius:12px!important;color:#fff!important;text-align:center!important;padding:0 8px!important;margin:0!important;font-size:16px!important;line-height:46px!important}
+@media(max-width:390px){.set-row,.workout-rir{grid-template-columns:1fr 82px}.set-row input,.workout-rir input{width:82px!important}}
 </style>
 </head>
 <body>
@@ -309,12 +326,14 @@ function exerciseHTML(split,name,rx,i){
    <div class="exercise-body">
      <div class="cue-grid"><div><span>REST</span><b>${g.rest}</b></div><div><span>EFFORT</span><b>${g.rir}</b></div><div><span>TEMPO</span><b>${g.tempo}</b></div></div>
      ${ss?`<div class="technique-badge">↔ ${ss}</div>`:''}${g.drop?`<div class="technique-badge subtle">↓ ${g.drop}</div>`:''}
-     <div class="set-log-head"><span>LOAD</span><span>SETS · REPS</span></div>
-     <div class="set-entry">
-       <label class="mobile-field-label"><span>Load</span><input class="weight-input" inputmode="decimal" id="w${i}" placeholder="${l?.weight||'lb'}"></label>
-       <label class="mobile-field-label"><span>Reps</span><div class="reps" style="--sets:${sets}">${Array.from({length:sets},(_,z)=>`<input inputmode="numeric" id="r${i}_${z}" placeholder="S${z+1}">`).join('')}</div></label>
+     <div class="workout-log">
+       <span class="workout-log-label">Load</span>
+       <input class="workout-load" inputmode="decimal" id="w${i}" placeholder="${l?.weight||'Enter weight'}">
+       <div class="set-rows">
+         ${Array.from({length:sets},(_,z)=>`<div class="set-row"><div class="set-row-copy"><b>Set ${z+1}</b><small>Target · ${rx.replace(/^\d+\s*x\s*/,'')}</small></div><input inputmode="numeric" id="r${i}_${z}" placeholder="Reps"></div>`).join('')}
+       </div>
+       <div class="workout-rir"><div><b>Final-set RIR</b><small>How many clean reps were left?</small></div><input inputmode="numeric" id="rir${i}" placeholder="0–2"></div>
      </div>
-     <div class="rir-row"><label>Final-set RIR <input inputmode="numeric" id="rir${i}" placeholder="0–2"></label></div>
      <button class="save-btn ${logged?'saved':''}" onclick="logExercise('${split.replace(/'/g,"\\'")}','${name.replace(/'/g,"\\'")}','${rx}',${i},${sets},this)">${logged?'Update exercise':'Save exercise'}</button>
    </div>
  </div>`;
