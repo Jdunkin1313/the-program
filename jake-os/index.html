@@ -111,8 +111,9 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 .checkin-grid input,.checkin-grid label,.day-card>*{min-width:0;max-width:100%}
 @media(max-width:360px){.app{padding-inline:10px}.exercise-summary,.exercise-body{padding-inline:12px}.hero,.workout-header{padding:15px}.nav-btn{font-size:9px}.brand{gap:5px;font-size:16px}.hero p{max-width:90%}.nutrition-strip{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+[hidden]{display:none!important} #release{width:100%;margin-bottom:12px}
 </style>
-<meta name="jake-os-build" content="2026-12-22-v5.1"></head>
+<meta name="jake-os-build" content="2026-12-22-v5.2"></head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -120,6 +121,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
     <div id="timer"></div><button class="profile" aria-label="Add task" style="font-size:24px" onclick="openAdd()">+</button><button class="profile" aria-label="Settings and backup" onclick="openDataSheet()">⋯</button>
   </header>
 
+  <button id="release" class="rest" hidden onclick="applyRelease()">Update available · Tap to open</button>
   <main>
     <section class="view active" id="todayView"></section>
     <section class="view" id="weekView"></section>
@@ -508,7 +510,7 @@ function openAddFor(date){
 function openAdd(){openAddFor(todayISO())}
 function saveTask(){let title=$('#taskTitle').value.trim(),date=$('#taskDate').value||todayISO(),time=$('#taskTime').value;if(!title)return;state.tasks[date]??=[];state.tasks[date].push({id:Date.now(),title,time});save();closeModal();renderToday();renderWeek()} function closeModal(){$('#modal').classList.remove('show')}
 function openInfo(title,items){$('#sheet').innerHTML=`<div class="grab"></div><h3>${title}</h3><div class="card plan">${items.map((x,i)=>`<div class="plan-row"><div class="day-tag">${i+1}</div><div><b>${x}</b></div></div>`).join('')}</div><button class="soft-btn" onclick="closeModal()">Done</button>`;$('#modal').classList.add('show')}
-function openDataSheet(){$('#sheet').innerHTML=`<div class="grab"></div><h3>Jake OS</h3><div class="subhead" style="margin-bottom:14px">Version 5.1 · Your lift history stays on this device.</div><button class="soft-btn" onclick="exportBackup()">Export app backup</button><button class="soft-btn" onclick="closeModal()">Close</button>`;$('#modal').classList.add('show')}
+function openDataSheet(){$('#sheet').innerHTML=`<div class="grab"></div><h3>Jake OS</h3><div class="subhead" style="margin-bottom:14px">Version 5.2 · Your lift history stays on this device.</div><button class="soft-btn" onclick="checkRelease(true)">Check for updates</button><div id="releaseStatus" role="status" class="subhead"></div><button class="rest" id="applyRelease" ${available?'':'hidden'} onclick="applyRelease()">Open update</button><button class="soft-btn" onclick="exportBackup()">Export app backup</button><button class="soft-btn" onclick="closeModal()">Close</button>`;$('#modal').classList.add('show')}
 function exportBackup(){let blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),program:SEED.program,lifting:state.lifting,state},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jake-os-backup-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function showView(v,btn){$$('.view').forEach(x=>x.classList.remove('active'));$('#'+v+'View').classList.add('active');$$('.nav-btn').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');if(v==='today')renderToday();if(v==='week')renderWeek();if(v==='train')renderTrain();if(v==='nutrition')renderNutrition();if(v==='progress')renderProgress();window.scrollTo(0,0)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});$('#ptOverlay').addEventListener('click',e=>{if(e.target.id==='ptOverlay')closePT()});
@@ -517,11 +519,42 @@ renderToday();renderWeek();renderTrain();renderNutrition();renderProgress();
 </script>
 
 <script>
-if ('serviceWorker' in navigator) {
- const scope = new URL('./', location.href).href;
- navigator.serviceWorker.getRegistration(scope).then(reg => {
-   if (reg?.scope === scope) return reg.unregister();
- }).catch(()=>{});
+const build = document.querySelector('meta[name="jake-os-build"]').content;
+let checking = false, lastCheck = 0, available = '';
+async function checkRelease(manual=false) {
+  if (!/^https?:$/.test(location.protocol) || checking || (!manual && Date.now()-lastCheck<60000)) return;
+  checking=true;
+  lastCheck=Date.now();
+  const status=$('#releaseStatus');
+  if (manual && status) status.textContent='Checking…';
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),10000);
+  try {
+    const url=new URL('./index.html',location.href);
+    url.searchParams.set('check',Date.now());
+    const response=await fetch(url,{cache:'no-store',signal:controller.signal});
+    if(!response.ok) throw Error();
+    const remote=(await response.text()).match(/<meta name="jake-os-build" content="([\w.-]+)"/)?.[1];
+    if(!remote) throw Error();
+    const newer=remote.localeCompare(build,'en',{numeric:true})>0;
+    available=newer?remote:'';
+    $('#release').hidden=!newer;
+    if(status) status.textContent=newer?'A new version is ready.':'You’re up to date.';
+    if($('#applyRelease')) $('#applyRelease').hidden=!newer;
+  } catch {
+    if(status) status.textContent='Couldn’t check. Try again when online.';
+  } finally {clearTimeout(timeout);checking=false;}
+}
+function applyRelease(){
+  if(!available || !confirm('Open the update? Saved workouts will stay here. Unsaved entries and the rest timer will reset.'))return;
+  const url=new URL('./',location.href);
+  url.searchParams.set('build',available);
+  location.replace(url.href);
+}
+if(location.protocol==='https:'||location.hostname==='localhost'){
+  if('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js',{scope:'./',updateViaCache:'none'}).catch(()=>{});
+  window.addEventListener('pageshow',()=>checkRelease());
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkRelease()});
 }
 </script>
 </body></html>
