@@ -112,7 +112,7 @@ button:focus-visible,summary:focus-visible,input:focus-visible{outline:2px solid
 @media(max-width:360px){.app{padding-inline:10px}.exercise-summary,.exercise-body{padding-inline:12px}.hero,.workout-header{padding:15px}.nav-btn{font-size:9px}.brand{gap:5px;font-size:16px}.hero p{max-width:90%}.nutrition-strip{padding-inline:8px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
-<meta name="jake-os-build" content="2026-12-22-v5"></head>
+<meta name="jake-os-build" content="2026-12-22-v5.1"></head>
 <body>
 <div class="app">
   <header class="topbar">
@@ -211,7 +211,6 @@ function scheduleFor(date){
    if(dow===5) out=[{type:'lift',title:`Shoulders + abs ${r}`,detail:'Delts + abs · progressive overload · ~50–60 min'}];
    if(dow===6) out=[{type:'run',title:'Optional Zone 2',optional:true,detail:'45–75 min · outdoor run/bike/walk if recovered; easy walk is always valid'}];
    if(dow===0) out=[{type:'reset',title:'Weekly Reset',detail:'Set up the week · low-stress recovery'}];
-   if(dow===2) out.push({type:'youtube',title:'Edit 1 YouTube video',detail:'Backlog · 1 video this week'});
    if(dow===3) out.push({type:'side',title:'Side hustle · Waypoint',detail:'~1 hr focused build session'});
  } else {
    if(dow===1) out=[{type:'lift',title:`Push ${r}`,detail:'A/B hypertrophy'}];
@@ -350,7 +349,7 @@ function renderToday(){
    else if(x.type==='reset') action=`openReset('${d}')`;
    else if(x.type==='checkin') action=`showView('progress',document.querySelector('[data-view=progress]'))`;
    else if(x.type==='recovery') action=`openPT('${d}','${esc(x.title)}')`;
-   else if(['run','youtube','side','task'].includes(x.type)) action=`toggleDone('${d}','${esc(x.title)}')`;
+   else if(['run','side','task'].includes(x.type)) action=`toggleDone('${d}','${esc(x.title)}')`;
    return `<div class="plan-row" ${action?`onclick="${action}"`:''}><div class="plan-time">${label}</div><div><b>${x.title}</b><small>${x.detail||''}</small></div><button class="check ${done?'done':''}" onclick="event.stopPropagation();toggleDone('${d}','${esc(x.title)}')">${done?'✓':''}</button></div>`;
  }).join(''):'<div class="empty">Nothing scheduled. Keep the day light.</div>';
  const bonus=!first&&items.some(x=>x.optional&&!state.completed[completedKey(d,x.title)]);
@@ -473,7 +472,7 @@ function closeReset(){$('#resetOverlay').classList.remove('show')}
 function toggleReset(wk,item,v){state.reset[wk][item]=v;save()}
 
 function itemLabel(type){
- return {lift:'LIFT',run:'RUN',reset:'RESET',recovery:'PT',checkin:'CHECK-IN',youtube:'YT',side:'BUILD',task:'TASK'}[type]||'PLAN';
+ return {lift:'LIFT',run:'RUN',reset:'RESET',recovery:'PT',checkin:'CHECK-IN',side:'BUILD',task:'TASK'}[type]||'PLAN';
 }
 function dayItemHTML(date,x){
  let done=!!state.completed[completedKey(date,x.title)], esc=x.title.replace(/'/g,"\\'"), action='';
@@ -481,7 +480,7 @@ function dayItemHTML(date,x){
  else if(x.type==='reset') action=`closeModal();openReset('${date}')`;
  else if(x.type==='checkin') action=`closeModal();showView('progress',document.querySelector('[data-view=progress]'))`;
  else if(x.type==='recovery') action=`closeModal();openPT('${date}','${esc}')`;
- else if(['run','youtube','side','task'].includes(x.type)) action=`toggleDone('${date}','${esc}');openDay('${date}')`;
+ else if(['run','side','task'].includes(x.type)) action=`toggleDone('${date}','${esc}');openDay('${date}')`;
  return `<div class="plan-row" ${action?`onclick="${action}"`:''}><div class="plan-time">${itemLabel(x.type)}</div><div><b>${x.title}</b><small>${x.detail||''}</small></div><button class="check ${done?'done':''}" onclick="event.stopPropagation();toggleDone('${date}','${esc}');openDay('${date}')">${done?'✓':''}</button></div>`;
 }
 function openDay(date){
@@ -509,7 +508,7 @@ function openAddFor(date){
 function openAdd(){openAddFor(todayISO())}
 function saveTask(){let title=$('#taskTitle').value.trim(),date=$('#taskDate').value||todayISO(),time=$('#taskTime').value;if(!title)return;state.tasks[date]??=[];state.tasks[date].push({id:Date.now(),title,time});save();closeModal();renderToday();renderWeek()} function closeModal(){$('#modal').classList.remove('show')}
 function openInfo(title,items){$('#sheet').innerHTML=`<div class="grab"></div><h3>${title}</h3><div class="card plan">${items.map((x,i)=>`<div class="plan-row"><div class="day-tag">${i+1}</div><div><b>${x}</b></div></div>`).join('')}</div><button class="soft-btn" onclick="closeModal()">Done</button>`;$('#modal').classList.add('show')}
-function openDataSheet(){$('#sheet').innerHTML=`<div class="grab"></div><h3>Jake OS</h3><div class="subhead" style="margin-bottom:14px">Version 5 · Your lift history stays on this device.</div><button class="soft-btn" onclick="exportBackup()">Export app backup</button><button class="soft-btn" onclick="closeModal()">Close</button>`;$('#modal').classList.add('show')}
+function openDataSheet(){$('#sheet').innerHTML=`<div class="grab"></div><h3>Jake OS</h3><div class="subhead" style="margin-bottom:14px">Version 5.1 · Your lift history stays on this device.</div><button class="soft-btn" onclick="exportBackup()">Export app backup</button><button class="soft-btn" onclick="closeModal()">Close</button>`;$('#modal').classList.add('show')}
 function exportBackup(){let blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),program:SEED.program,lifting:state.lifting,state},null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='jake-os-backup-'+todayISO()+'.json';a.click();URL.revokeObjectURL(a.href)}
 function showView(v,btn){$$('.view').forEach(x=>x.classList.remove('active'));$('#'+v+'View').classList.add('active');$$('.nav-btn').forEach(x=>x.classList.remove('active'));if(btn)btn.classList.add('active');if(v==='today')renderToday();if(v==='week')renderWeek();if(v==='train')renderTrain();if(v==='nutrition')renderNutrition();if(v==='progress')renderProgress();window.scrollTo(0,0)}
 $('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeModal()});$('#ptOverlay').addEventListener('click',e=>{if(e.target.id==='ptOverlay')closePT()});
